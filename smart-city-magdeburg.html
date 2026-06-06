@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart City Magdeburg</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;600;700;800;900&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --red:#E84E0C;
+  --red-dark:#520F00;
+  --red-light:#FF6B30;
+  --red-pale:#FFF0EB;
+  --white:#FFFFFF;
+  --bg:#FFF8F5;
+  --surface:#FFFFFF;
+  --surface2:#FFF3EE;
+  --surface3:#FFE8DF;
+  --text:#1A0A06;
+  --muted:#7A4030;
+  --muted-light:#B07060;
+  --border:rgba(232,78,12,0.12);
+  --border-strong:rgba(232,78,12,0.25);
+  --green:#15803d;
+  --green-bg:#f0fdf4;
+  --amber:#b45309;
+  --amber-bg:#fffbeb;
+  --blue:#1d4ed8;
+  --blue-bg:#eff6ff;
+  --shadow:0 2px 12px rgba(232,78,12,0.08);
+  --shadow-lg:0 8px 32px rgba(82,15,0,0.12);
+}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+h1,h2,h3{font-family:'Fraunces',serif}
+.mono{font-family:'DM Mono',monospace}
+
+/* HEADER */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 2rem;height:64px;
+  background:var(--red-dark);
+  position:sticky;top:0;z-index:100;
+  box-shadow:0 2px 16px rgba(82,15,0,0.35);
+}
+.logo{display:flex;align-items:center;gap:14px}
+.logo-mark{
+  width:38px;height:38px;background:var(--red);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Outfit',sans-serif;font-weight:900;font-size:14px;color:#fff;
+  border:2px solid rgba(255,255,255,0.2);letter-spacing:-0.5px;
+}
+.logo-text{font-family:'Fraunces',serif;font-weight:700;font-size:17px;color:#fff;letter-spacing:-0.01em}
+.logo-sub{font-size:10px;color:rgba(255,255,255,0.55);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.1em}
+.header-center{display:flex;gap:4px}
+.nav-tab{
+  padding:7px 16px;border-radius:8px;font-family:'Outfit',sans-serif;font-size:13px;
+  font-weight:600;cursor:pointer;border:1px solid transparent;
+  transition:all 0.2s;color:rgba(255,255,255,0.6);background:transparent;letter-spacing:0.01em;
+}
+.nav-tab.active{background:var(--red);border-color:rgba(255,255,255,0.15);color:#fff}
+.nav-tab:hover:not(.active){color:#fff;background:rgba(255,255,255,0.08)}
+.header-right{display:flex;align-items:center;gap:12px}
+.live-pill{display:flex;align-items:center;gap:6px;background:rgba(21,128,61,0.25);border:1px solid rgba(21,128,61,0.4);padding:4px 10px;border-radius:20px}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#4ade80;box-shadow:0 0 6px #4ade80;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.live-label{font-family:'DM Mono',monospace;font-size:10px;color:#4ade80;text-transform:uppercase;letter-spacing:0.1em}
+.time-display{font-family:'DM Mono',monospace;font-size:12px;color:rgba(255,255,255,0.55)}
+.lang-toggle{display:flex;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.2)}
+.lang-btn{padding:5px 12px;font-family:'Outfit',sans-serif;font-size:12px;font-weight:700;cursor:pointer;border:none;transition:all 0.2s;letter-spacing:0.03em}
+.lang-btn.active{background:#fff;color:var(--red-dark)}
+.lang-btn:not(.active){background:transparent;color:rgba(255,255,255,0.55)}
+.lang-btn:hover:not(.active){color:#fff}
+
+/* LAYOUT */
+.container{max-width:1400px;margin:0 auto;padding:1.5rem 2rem}
+.grid-main{display:grid;grid-template-columns:repeat(12,1fr);gap:1rem}
+.col-3{grid-column:span 3}.col-4{grid-column:span 4}
+.col-6{grid-column:span 6}.col-8{grid-column:span 8}.col-12{grid-column:span 12}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.25rem;box-shadow:var(--shadow);transition:all 0.2s}
+.card:hover{box-shadow:var(--shadow-lg);border-color:var(--border-strong)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.card-title{font-family:'Outfit',sans-serif;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em}
+.card-badge{font-family:'DM Mono',monospace;font-size:10px;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:0.06em;font-weight:500}
+.badge-green{background:var(--green-bg);color:var(--green);border:1px solid rgba(21,128,61,0.2)}
+.badge-amber{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(180,83,9,0.2)}
+.badge-red{background:#fff1ee;color:var(--red);border:1px solid rgba(232,78,12,0.25)}
+.badge-blue{background:var(--blue-bg);color:var(--blue);border:1px solid rgba(29,78,216,0.2)}
+
+/* KPI CARDS */
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.25rem;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:16px 16px 0 0}
+.kpi-red::before{background:var(--red)}
+.kpi-green::before{background:var(--green)}
+.kpi-amber::before{background:#d97706}
+.kpi-blue::before{background:var(--blue)}
+.metric-value{font-family:'Fraunces',serif;font-size:2.6rem;font-weight:700;line-height:1;letter-spacing:-0.02em;color:var(--text)}
+.metric-label{font-size:12px;color:var(--muted-light);margin-top:5px;font-family:'DM Mono',monospace}
+.metric-delta{font-family:'DM Mono',monospace;font-size:11px;margin-top:8px;display:flex;align-items:center;gap:4px}
+.delta-up{color:var(--green)}.delta-down{color:var(--red)}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem}
+.metric-mini{background:var(--surface2);border-radius:10px;padding:0.875rem;border:1px solid var(--border)}
+.metric-mini .val{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:700;letter-spacing:-0.02em}
+.metric-mini .lbl{font-size:11px;color:var(--muted-light);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.06em;margin-top:2px}
+
+/* PROGRESS */
+.progress-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.progress-label{font-size:12px;width:120px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.progress-bar{flex:1;height:7px;background:var(--surface3);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;border-radius:4px;transition:width 1.5s ease}
+.progress-val{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);width:36px;text-align:right}
+
+/* ALERTS */
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;margin-bottom:8px;font-size:12px;line-height:1.5}
+.alert-icon{font-size:15px;flex-shrink:0;margin-top:1px}
+.alert-green{background:var(--green-bg);border:1px solid rgba(21,128,61,0.2)}
+.alert-amber{background:var(--amber-bg);border:1px solid rgba(180,83,9,0.2)}
+.alert-red{background:#fff1ee;border:1px solid rgba(232,78,12,0.25)}
+.alert-title{font-weight:600;color:var(--text);margin-bottom:1px}
+.alert-body{color:var(--muted-light)}
+
+/* SPARK */
+.spark-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.spark-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.spark-name{font-size:12px;flex:1;color:var(--text);font-weight:500}
+.spark-pct{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);min-width:30px;text-align:right}
+.spark-bar-wrap{width:70px;height:5px;background:var(--surface3);border-radius:3px;overflow:hidden}
+.spark-bar-fill{height:100%;border-radius:3px}
+
+/* RIVER */
+.river-vis{height:8px;background:var(--surface3);border-radius:4px;position:relative;overflow:visible;margin:12px 0}
+.river-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#60a5fa,#2563eb);position:relative}
+.river-marker{position:absolute;top:-4px;right:-1px;width:16px;height:16px;border-radius:50%;background:#3b82f6;border:2px solid var(--bg);box-shadow:0 0 8px rgba(59,130,246,0.5)}
+.river-thresholds{display:flex;justify-content:space-between;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted-light);margin-top:6px}
+
+/* SECTION HEADER */
+.page-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:1.5rem}
+.page-title{font-family:'Fraunces',serif;font-size:1.8rem;font-weight:700;letter-spacing:-0.02em;color:var(--red-dark)}
+.page-sub{font-size:13px;color:var(--muted-light);margin-top:2px;font-family:'DM Mono',monospace}
+
+/* TAB PAGES */
+.page{display:none}.page.active{display:block}
+canvas{display:block}
+
+/* ==============================================
+   FUN FACTS CAROUSEL
+   ============================================== */
+.facts-strip{
+  background:linear-gradient(135deg,var(--red-dark) 0%,var(--red) 100%);
+  border-radius:16px;padding:0;overflow:hidden;position:relative;
+  box-shadow:0 4px 24px rgba(82,15,0,0.2);
+}
+.facts-inner{display:flex;height:130px}
+.facts-sidebar{
+  width:120px;flex-shrink:0;background:rgba(0,0,0,0.2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:6px;padding:16px;border-right:1px solid rgba(255,255,255,0.1);
+}
+.facts-sidebar-icon{font-size:28px}
+.facts-sidebar-label{font-family:'DM Mono',monospace;font-size:9px;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:0.1em;text-align:center}
+.facts-content{flex:1;position:relative;overflow:hidden}
+.fact-slide{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
+  padding:20px 24px;opacity:0;transform:translateX(40px);
+  transition:all 0.6s cubic-bezier(0.4,0,0.2,1);pointer-events:none;
+}
+.fact-slide.active{opacity:1;transform:translateX(0);pointer-events:auto}
+.fact-slide.exiting{opacity:0;transform:translateX(-40px)}
+.fact-emoji{font-size:22px;margin-bottom:6px}
+.fact-text{font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;color:#fff;line-height:1.4;margin-bottom:6px}
+.fact-detail{font-family:'DM Mono',monospace;font-size:11px;color:rgba(255,255,255,0.65);line-height:1.5}
+.facts-dots{
+  position:absolute;bottom:10px;right:16px;display:flex;gap:5px;align-items:center;
+}
+.fact-dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,0.3);transition:all 0.3s;cursor:pointer}
+.fact-dot.active{background:#fff;width:16px;border-radius:3px}
+.facts-nav{display:flex;gap:6px;position:absolute;bottom:8px;left:130px}
+.facts-nav button{background:rgba(255,255,255,0.15);border:none;color:#fff;width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;transition:background 0.2s}
+.facts-nav button:hover{background:rgba(255,255,255,0.3)}
+
+/* MAP */
+.map-area{background:var(--surface2);border-radius:10px;overflow:hidden;position:relative}
+
+/* FOOTER */
+footer{
+  background:var(--red-dark);border-top:none;
+  padding:1rem 2rem;display:flex;justify-content:space-between;align-items:center;margin-top:2rem;
+}
+.footer-text{font-family:'DM Mono',monospace;font-size:11px;color:rgba(255,255,255,0.45)}
+
+/* ICON STAT */
+.icon-stat{display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface2);border-radius:10px;border:1px solid var(--border)}
+.icon-stat-icon{font-size:24px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:var(--surface);border-radius:8px;border:1px solid var(--border)}
+.icon-stat-val{font-family:'Fraunces',serif;font-size:1.3rem;font-weight:700}
+.icon-stat-lbl{font-size:11px;color:var(--muted-light);font-family:'DM Mono',monospace}
+
+/* DIVIDER */
+.section-divider{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted-light);text-transform:uppercase;letter-spacing:0.1em;padding:1rem 0 0.5rem;border-top:1px solid var(--border);margin-top:0.5rem;grid-column:span 12}
+
+/* CITY HIGHLIGHTS */
+.highlight-card{
+  background:linear-gradient(135deg,var(--surface2),var(--surface));
+  border:1px solid var(--border);border-radius:16px;padding:1.25rem;
+  display:flex;flex-direction:column;gap:8px;
+}
+.highlight-icon{font-size:32px}
+.highlight-title{font-family:'Fraunces',serif;font-size:1rem;font-weight:700;color:var(--red-dark)}
+.highlight-body{font-size:12px;color:var(--muted);line-height:1.6}
+.highlight-tag{display:inline-flex;align-items:center;font-family:'DM Mono',monospace;font-size:10px;color:var(--red);background:#fff1ee;border:1px solid rgba(232,78,12,0.2);padding:2px 8px;border-radius:20px;margin-top:4px}
+
+/* RESPONSIVE */
+@media(max-width:1024px){.col-3,.col-4{grid-column:span 6}.col-8{grid-column:span 12}}
+@media(max-width:768px){.col-3,.col-4,.col-6,.col-8{grid-column:span 12}.header-center{display:none}.container{padding:1rem}}
+@media(max-width:600px){header{padding:0 1rem}.facts-sidebar{display:none}.metric-value{font-size:2rem}}
+
+/* MAP FILTER BUTTONS */
+.map-filter-btn{
+  padding:4px 10px;border-radius:20px;border:1px solid var(--border-strong);
+  background:var(--surface2);color:var(--muted);font-family:'DM Mono',monospace;
+  font-size:10px;cursor:pointer;transition:all 0.2s;white-space:nowrap;
+}
+.map-filter-btn.active{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 2px 8px rgba(232,78,12,0.35)}
+.map-filter-btn:hover:not(.active){background:var(--surface3);color:var(--text)}
+
+/* LEAFLET OVERRIDES — cyberpunk feel */
+.leaflet-container{background:#1a0f0a !important;font-family:'DM Mono',monospace}
+.leaflet-tile{filter:sepia(0.3) hue-rotate(-15deg) brightness(0.85) contrast(1.1)}
+.leaflet-popup-content-wrapper{background:var(--red-dark);border:1px solid var(--red);border-radius:10px;box-shadow:0 4px 20px rgba(232,78,12,0.4);color:#fff}
+.leaflet-popup-tip{background:var(--red-dark)}
+.leaflet-popup-content{font-family:'DM Mono',monospace;font-size:11px;color:rgba(255,255,255,0.9);margin:10px 14px}
+.leaflet-popup-content b{color:var(--red-light);font-family:'Outfit',sans-serif;font-size:13px;display:block;margin-bottom:4px}
+.leaflet-control-zoom a{background:var(--red-dark) !important;color:#fff !important;border-color:var(--red) !important}
+.leaflet-control-zoom a:hover{background:var(--red) !important}
+.leaflet-control-attribution{background:rgba(26,10,6,0.8) !important;color:rgba(255,255,255,0.3) !important;font-size:9px !important}
+
+/* LIVE TICK FLASH */
+@keyframes kpi-flash{0%{background:rgba(232,78,12,0.12)}100%{background:transparent}}
+.kpi-updated{animation:kpi-flash 0.8s ease-out}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">MD</div>
+    <div>
+      <div class="logo-text" data-i18n="logo_text">Smart City Magdeburg</div>
+      <div class="logo-sub" data-i18n="logo_sub">Echtzeit-Dashboard</div>
+    </div>
+  </div>
+  <nav class="header-center">
+    <button class="nav-tab active" onclick="switchPage('overview',event)" data-i18n="nav_overview">Übersicht</button>
+    <button class="nav-tab" onclick="switchPage('mobility',event)" data-i18n="nav_mobility">Mobilität</button>
+    <button class="nav-tab" onclick="switchPage('environment',event)" data-i18n="nav_env">Umwelt</button>
+    <button class="nav-tab" onclick="switchPage('energy',event)" data-i18n="nav_energy">Energie</button>
+    <button class="nav-tab" onclick="switchPage('city',event)" data-i18n="nav_city">Die Stadt</button>
+  </nav>
+  <div class="header-right">
+    <div class="lang-toggle">
+      <button class="lang-btn active" onclick="setLang('de')">DE</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+    </div>
+    <div class="live-pill">
+      <div class="live-dot"></div>
+      <span class="live-label">Live</span>
+    </div>
+    <div class="time-display" id="clock">--:--:--</div>
+  </div>
+</header>
+
+<!-- ===================== OVERVIEW PAGE ===================== -->
+<div class="page active" id="page-overview">
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title" data-i18n="ov_title">Stadtüberblick</h1>
+      <p class="page-sub">Magdeburg · Sachsen-Anhalt · <span id="date-display" class="mono"></span></p>
+    </div>
+    <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted-light)" data-i18n-prefix="ov_lastupdate"><span data-i18n="ov_lastupdate">Letzte Aktualisierung:</span> <span id="last-update"></span></div>
+  </div>
+
+  <div class="grid-main">
+
+    <!-- FUN FACTS CAROUSEL -->
+    <div class="col-12">
+      <div class="facts-strip">
+        <div class="facts-inner">
+          <div class="facts-sidebar">
+            <div class="facts-sidebar-icon" id="fact-sidebar-icon">💡</div>
+            <div class="facts-sidebar-label" data-i18n="facts_label">Wusstest du?</div>
+          </div>
+          <div class="facts-content" id="facts-content">
+            <!-- slides injected by JS -->
+          </div>
+        </div>
+        <div class="facts-nav">
+          <button onclick="prevFact()">‹</button>
+          <button onclick="nextFact()">›</button>
+        </div>
+        <div class="facts-dots" id="facts-dots"></div>
+      </div>
+    </div>
+
+    <!-- KPI STRIP -->
+    <div class="col-3 kpi-card kpi-green">
+      <div class="card-header"><span class="card-title" data-i18n="kpi_aqi">Luftqualität AQI</span><span class="card-badge badge-green" data-i18n="badge_good">Gut</span></div>
+      <div class="metric-value" style="color:var(--green)">42</div>
+      <div class="metric-label" data-i18n="kpi_aqi_sub">Feinstaub PM2.5 · 12 µg/m³</div>
+      <div class="metric-delta delta-up">↓ 8% <span data-i18n="vs_yesterday">ggü. gestern</span></div>
+    </div>
+    <div class="col-3 kpi-card kpi-blue">
+      <div class="card-header"><span class="card-title" data-i18n="kpi_elbe">Elbe-Pegel</span><span class="card-badge badge-green" data-i18n="badge_normal">Normal</span></div>
+      <div class="metric-value" style="color:#2563eb">2.14<span style="font-size:1rem;font-weight:400;color:var(--muted-light)">m</span></div>
+      <div class="metric-label" data-i18n="kpi_elbe_sub">Pegel Magdeburg · stabil</div>
+      <div class="metric-delta" style="color:var(--muted-light)" data-i18n="kpi_elbe_warn">Warnstufe 1 bei 4.0 m</div>
+    </div>
+    <div class="col-3 kpi-card kpi-amber">
+      <div class="card-header"><span class="card-title" data-i18n="kpi_traffic">Verkehrsauslastung</span><span class="card-badge badge-amber" data-i18n="badge_medium">Mittel</span></div>
+      <div class="metric-value" style="color:var(--amber)">67<span style="font-size:1rem;font-weight:400;color:var(--muted-light)">%</span></div>
+      <div class="metric-label" data-i18n="kpi_traffic_sub">Innenstadt · Hauptverkehrszeit</div>
+      <div class="metric-delta delta-down">↑ 12% <span data-i18n="vs_yesterday">ggü. gestern</span></div>
+    </div>
+    <div class="col-3 kpi-card kpi-red">
+      <div class="card-header"><span class="card-title" data-i18n="kpi_energy">Stromverbrauch</span><span class="card-badge badge-blue" data-i18n="badge_normal">Normal</span></div>
+      <div class="metric-value" style="color:var(--red)">284<span style="font-size:1rem;font-weight:400;color:var(--muted-light)">MW</span></div>
+      <div class="metric-label" data-i18n="kpi_energy_sub">Stadtweiter Verbrauch · jetzt</div>
+      <div class="metric-delta delta-up">↓ 3% <span data-i18n="vs_weekavg">vs. Wochenschnitt</span></div>
+    </div>
+
+    <!-- MAP -->
+    <div class="col-8 card" style="padding:0;overflow:hidden">
+      <div class="card-header" style="padding:1.25rem 1.25rem 0.75rem;flex-wrap:wrap;gap:8px">
+        <span class="card-title" data-i18n="map_title">Stadtkarte · Interaktiv</span>
+        <div id="map-filter-bar" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <button class="map-filter-btn active" data-cat="all" onclick="filterMap('all')">All</button>
+          <button class="map-filter-btn" data-cat="events" onclick="filterMap('events')">🎉 Events</button>
+          <button class="map-filter-btn" data-cat="bars" onclick="filterMap('bars')">🍺 Bars</button>
+          <button class="map-filter-btn" data-cat="restaurants" onclick="filterMap('restaurants')">🍽️ Restaurants</button>
+          <button class="map-filter-btn" data-cat="stores" onclick="filterMap('stores')">🛍️ Stores</button>
+          <button class="map-filter-btn" data-cat="sensors" onclick="filterMap('sensors')">📡 Sensors</button>
+        </div>
+      </div>
+      <div id="city-map" style="height:310px;width:100%;position:relative"></div>
+      <div style="padding:6px 1.25rem;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted-light);display:flex;justify-content:space-between">
+        <span id="map-legend-text">37 Sensoren aktiv · 1 Alarm</span>
+        <span id="map-poi-count">Loading places...</span>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="col-4" style="display:flex;flex-direction:column;gap:1rem">
+      <!-- Elbe Card -->
+      <div class="card">
+        <div class="card-header"><span class="card-title" data-i18n="elbe_card_title">Elbe-Pegel</span><span class="card-badge badge-green" data-i18n="badge_normal">Normal</span></div>
+        <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:4px">
+          <span class="metric-value" style="font-size:1.8rem;color:#2563eb">2.14 m</span>
+          <span style="font-size:12px;color:var(--muted-light);font-family:'DM Mono',monospace">+0.02m/h</span>
+        </div>
+        <div class="river-vis"><div class="river-fill" style="width:29%"><div class="river-marker"></div></div></div>
+        <div class="river-thresholds">
+          <span>0 m</span><span>2.0</span><span style="color:var(--amber)">4.0 ⚠</span><span style="color:var(--red)">5.5 🔴</span><span>7 m</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted-light);font-family:'DM Mono',monospace;margin-top:8px" data-i18n="elbe_forecast">Prognose 24h: ↑ 2.31 m · kein Hochwasser</div>
+      </div>
+
+      <!-- Alerts -->
+      <div class="card">
+        <div class="card-header"><span class="card-title" data-i18n="alerts_title">Aktive Meldungen</span><span class="card-badge badge-red" data-i18n="alerts_count">1 Alarm</span></div>
+        <div class="alert alert-red">
+          <span class="alert-icon">🔴</span>
+          <div><div class="alert-title" data-i18n="alert1_title">Wasserrohrbruch · Breiter Weg</div><div class="alert-body" data-i18n="alert1_body">Straßensperrung aktiv · Einsatzkräfte vor Ort · Est. 3h</div></div>
+        </div>
+        <div class="alert alert-amber">
+          <span class="alert-icon">🟡</span>
+          <div><div class="alert-title" data-i18n="alert2_title">Stau A2 Ausfahrt Magdeburg-West</div><div class="alert-body" data-i18n="alert2_body">Reisezeitverlust ca. 18 Min · Umleitung B1 empfohlen</div></div>
+        </div>
+        <div class="alert alert-green">
+          <span class="alert-icon">🟢</span>
+          <div><div class="alert-title" data-i18n="alert3_title">Luftqualität verbessert</div><div class="alert-body" data-i18n="alert3_body">PM2.5 unter WHO-Grenzwert · Günstig für Outdoor-Aktivitäten</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ÖPNV -->
+    <div class="col-4 card">
+      <div class="card-header"><span class="card-title" data-i18n="pvt_title">ÖPNV-Auslastung</span><span class="card-badge badge-blue">Live</span></div>
+      <div class="progress-row"><span class="progress-label">Tram 1 · Dom</span><div class="progress-bar"><div class="progress-fill" style="width:82%;background:var(--red)"></div></div><span class="progress-val mono">82%</span></div>
+      <div class="progress-row"><span class="progress-label">Tram 2 · HBF</span><div class="progress-bar"><div class="progress-fill" style="width:61%;background:#d97706"></div></div><span class="progress-val mono">61%</span></div>
+      <div class="progress-row"><span class="progress-label">Tram 3 · Uni</span><div class="progress-bar"><div class="progress-fill" style="width:45%;background:var(--green)"></div></div><span class="progress-val mono">45%</span></div>
+      <div class="progress-row"><span class="progress-label">Bus 51 · Nord</span><div class="progress-bar"><div class="progress-fill" style="width:33%;background:var(--green)"></div></div><span class="progress-val mono">33%</span></div>
+      <div class="progress-row"><span class="progress-label">Bus 60 · Süd</span><div class="progress-bar"><div class="progress-fill" style="width:55%;background:#d97706"></div></div><span class="progress-val mono">55%</span></div>
+      <div class="progress-row"><span class="progress-label">Bus 62 · Sudenburg</span><div class="progress-bar"><div class="progress-fill" style="width:40%;background:var(--green)"></div></div><span class="progress-val mono">40%</span></div>
+      <div style="font-size:11px;color:var(--muted-light);font-family:'DM Mono',monospace;margin-top:8px" data-i18n="pvt_source">Quelle: MVB Magdeburg · Echtzeit-API</div>
+    </div>
+
+    <!-- PARKING -->
+    <div class="col-4 card">
+      <div class="card-header"><span class="card-title" data-i18n="park_title">Parkleitsystem</span><span class="card-badge badge-green">Live</span></div>
+      <div class="metric-grid">
+        <div class="metric-mini"><div class="val" style="color:var(--green)">312</div><div class="lbl" data-i18n="park_hbf">HBF-Garage frei</div></div>
+        <div class="metric-mini"><div class="val" style="color:#d97706">47</div><div class="lbl" data-i18n="park_alter">Alter Markt frei</div></div>
+        <div class="metric-mini"><div class="val" style="color:var(--green)">88</div><div class="lbl" data-i18n="park_allee">Allee-Center frei</div></div>
+        <div class="metric-mini"><div class="val" style="color:var(--red)">3</div><div class="lbl" data-i18n="park_breiter">Breiter Weg frei</div></div>
+      </div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+        <div style="font-size:12px;color:var(--muted-light);margin-bottom:6px;font-weight:600" data-i18n="charging">E-Ladeinfrastruktur</div>
+        <div class="progress-row"><span class="progress-label" style="font-size:11px">HBF Süd</span><div class="progress-bar"><div class="progress-fill" style="width:40%;background:var(--green)"></div></div><span class="progress-val mono" style="font-size:10px">4/10</span></div>
+        <div class="progress-row"><span class="progress-label" style="font-size:11px">Breiter Weg</span><div class="progress-bar"><div class="progress-fill" style="width:75%;background:#d97706"></div></div><span class="progress-val mono" style="font-size:10px">6/8</span></div>
+      </div>
+    </div>
+
+    <!-- ENERGY MIX -->
+    <div class="col-4 card">
+      <div class="card-header"><span class="card-title" data-i18n="energy_mix_title">Energiemix</span><span class="card-badge badge-green" data-i18n="energy_mix_badge">73% Erneuerbar</span></div>
+      <div style="position:relative;height:150px"><canvas id="energyDonut"></canvas></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+        <span style="font-size:11px;font-family:'DM Mono',monospace;display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:2px;background:#E84E0C;display:inline-block"></span><span data-i18n="wind">Wind</span> 42%</span>
+        <span style="font-size:11px;font-family:'DM Mono',monospace;display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:2px;background:#d97706;display:inline-block"></span><span data-i18n="solar">Solar</span> 18%</span>
+        <span style="font-size:11px;font-family:'DM Mono',monospace;display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:2px;background:#15803d;display:inline-block"></span><span data-i18n="other_renew">Sonstige</span> 13%</span>
+        <span style="font-size:11px;font-family:'DM Mono',monospace;display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:2px;background:#7c6060;display:inline-block"></span><span data-i18n="gas">Gas</span> 22%</span>
+        <span style="font-size:11px;font-family:'DM Mono',monospace;display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:2px;background:#1d4ed8;display:inline-block"></span><span data-i18n="import">Import</span> 5%</span>
+      </div>
+    </div>
+
+    <!-- TRAFFIC CHART -->
+    <div class="col-8 card">
+      <div class="card-header"><span class="card-title" data-i18n="traffic_chart_title">Verkehr · Tagesverlauf</span><span class="card-badge badge-blue" data-i18n="today">Heute</span></div>
+      <div style="position:relative;height:160px"><canvas id="trafficChart"></canvas></div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- ===================== MOBILITY PAGE ===================== -->
+<div class="page" id="page-mobility">
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title" data-i18n="mob_title">Mobilität & Verkehr</h1>
+      <p class="page-sub" data-i18n="mob_sub">Magdeburg bewegt sich</p>
+    </div>
+  </div>
+  <div class="grid-main">
+    <div class="col-3 kpi-card kpi-blue">
+      <div class="card-header"><span class="card-title" data-i18n="bikes">Fahrräder verfügbar</span></div>
+      <div class="metric-value" style="color:var(--blue)">184</div>
+      <div class="metric-label" data-i18n="bikes_sub">MDM Bike-Sharing · 28 Stationen</div>
+      <div class="metric-delta delta-up">↑ 12 <span data-i18n="since_yesterday">seit gestern</span></div>
+    </div>
+    <div class="col-3 kpi-card kpi-green">
+      <div class="card-header"><span class="card-title" data-i18n="escooter">E-Scooter aktiv</span></div>
+      <div class="metric-value" style="color:var(--green)">312</div>
+      <div class="metric-label" data-i18n="escooter_sub">Alle Anbieter · Innenstadt</div>
+      <div class="metric-delta" style="color:var(--muted-light)" data-i18n="escooter_load">Auslastung: 58%</div>
+    </div>
+    <div class="col-3 kpi-card kpi-amber">
+      <div class="card-header"><span class="card-title" data-i18n="jams">Staus aktuell</span></div>
+      <div class="metric-value" style="color:#d97706">7</div>
+      <div class="metric-label" data-i18n="jams_sub">Ereignisse stadtweit</div>
+      <div class="metric-delta delta-down">↑ 2 <span data-i18n="since_16">seit 16:00 Uhr</span></div>
+    </div>
+    <div class="col-3 kpi-card kpi-blue">
+      <div class="card-header"><span class="card-title" data-i18n="ferry">Fähre Elbe</span></div>
+      <div class="metric-value" style="color:#2563eb;font-size:2rem">✓</div>
+      <div class="metric-label" data-i18n="ferry_sub">Buckau–Westerhüsen · Betrieb</div>
+      <div class="metric-delta" style="color:var(--green)" data-i18n="ferry_next">Nächste Abfahrt: 18:42</div>
+    </div>
+
+    <div class="col-8 card">
+      <div class="card-header"><span class="card-title" data-i18n="district_traffic">Verkehrsbelastung nach Stadtteil</span></div>
+      <div style="position:relative;height:260px"><canvas id="districtTraffic"></canvas></div>
+    </div>
+    <div class="col-4 card">
+      <div class="card-header"><span class="card-title" data-i18n="modal_split">Modalanteil</span></div>
+      <div style="position:relative;height:180px"><canvas id="modalSplit"></canvas></div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:12px">
+        <div class="spark-row"><span class="spark-dot" style="background:#1d4ed8"></span><span class="spark-name" data-i18n="oepnv">ÖPNV</span><div class="spark-bar-wrap"><div class="spark-bar-fill" style="width:38%;background:#1d4ed8"></div></div><span class="spark-pct">38%</span></div>
+        <div class="spark-row"><span class="spark-dot" style="background:#15803d"></span><span class="spark-name" data-i18n="bicycle">Fahrrad</span><div class="spark-bar-wrap"><div class="spark-bar-fill" style="width:22%;background:#15803d"></div></div><span class="spark-pct">22%</span></div>
+        <div class="spark-row"><span class="spark-dot" style="background:#7c6060"></span><span class="spark-name" data-i18n="car">PKW</span><div class="spark-bar-wrap"><div class="spark-bar-fill" style="width:32%;background:#7c6060"></div></div><span class="spark-pct">32%</span></div>
+        <div class="spark-row"><span class="spark-dot" style="background:var(--red)"></span><span class="spark-name" data-i18n="pedestrian">Fußgänger</span><div class="spark-bar-wrap"><div class="spark-bar-fill" style="width:8%;background:var(--red)"></div></div><span class="spark-pct">8%</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== ENVIRONMENT PAGE ===================== -->
+<div class="page" id="page-environment">
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title" data-i18n="env_title">Umwelt & Klima</h1>
+      <p class="page-sub" data-i18n="env_sub">Natur & Nachhaltigkeit in Magdeburg</p>
+    </div>
+  </div>
+  <div class="grid-main">
+    <div class="col-3 kpi-card kpi-amber">
+      <div class="card-header"><span class="card-title" data-i18n="temp">Temperatur</span></div>
+      <div class="metric-value" style="color:#d97706">17°<span style="font-size:1rem;color:var(--muted-light)">C</span></div>
+      <div class="metric-label" data-i18n="temp_sub">Innenstadt · Gefühlt 15°C</div>
+      <div class="metric-delta" style="color:var(--muted-light)" data-i18n="temp_range">Hoch: 19° · Tief: 11°</div>
+    </div>
+    <div class="col-3 kpi-card kpi-blue">
+      <div class="card-header"><span class="card-title" data-i18n="humidity">Luftfeuchtigkeit</span></div>
+      <div class="metric-value" style="color:#2563eb">63<span style="font-size:1rem;color:var(--muted-light)">%</span></div>
+      <div class="metric-label" data-i18n="humidity_sub">Relative Feuchte · moderat</div>
+    </div>
+    <div class="col-3 kpi-card kpi-green">
+      <div class="card-header"><span class="card-title" data-i18n="noise">Lärmbelastung</span></div>
+      <div class="metric-value" style="color:var(--green)">54<span style="font-size:1rem;color:var(--muted-light)">dB</span></div>
+      <div class="metric-label" data-i18n="noise_sub">Durchschnitt Innenstadt</div>
+      <div class="metric-delta delta-up">↓ 3dB <span data-i18n="vs_yesterday">ggü. gestern</span></div>
+    </div>
+    <div class="col-3 kpi-card kpi-green">
+      <div class="card-header"><span class="card-title" data-i18n="co2">CO₂-Einsparung</span></div>
+      <div class="metric-value" style="color:var(--green)">2.4<span style="font-size:1rem;color:var(--muted-light)">t</span></div>
+      <div class="metric-label" data-i18n="co2_sub">Heute ggü. Vorjahresschnitt</div>
+      <div class="metric-delta delta-up" data-i18n="co2_goal">Ziel 2030: −40%</div>
+    </div>
+
+    <div class="col-6 card">
+      <div class="card-header"><span class="card-title" data-i18n="air_trend">Luftqualität 7-Tage-Trend</span></div>
+      <div style="position:relative;height:200px"><canvas id="airChart"></canvas></div>
+    </div>
+    <div class="col-6 card">
+      <div class="card-header"><span class="card-title" data-i18n="soil">Bodenfeuchtigkeit & Grundwasser</span></div>
+      <div style="margin-bottom:12px">
+        <div style="font-size:12px;color:var(--muted-light);margin-bottom:8px;font-weight:600" data-i18n="soil_zones">Bodenfeuchtigkeit nach Zone</div>
+        <div class="progress-row"><span class="progress-label">Herrenkrug</span><div class="progress-bar"><div class="progress-fill" style="width:72%;background:#2563eb"></div></div><span class="progress-val mono">72%</span></div>
+        <div class="progress-row"><span class="progress-label">Rotehornpark</span><div class="progress-bar"><div class="progress-fill" style="width:68%;background:#2563eb"></div></div><span class="progress-val mono">68%</span></div>
+        <div class="progress-row"><span class="progress-label">Stadtpark</span><div class="progress-bar"><div class="progress-fill" style="width:54%;background:#d97706"></div></div><span class="progress-val mono">54%</span></div>
+        <div class="progress-row"><span class="progress-label">Innenstadt</span><div class="progress-bar"><div class="progress-fill" style="width:31%;background:var(--red)"></div></div><span class="progress-val mono">31%</span></div>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:12px">
+        <div style="font-size:12px;color:var(--muted-light);margin-bottom:8px;font-weight:600" data-i18n="groundwater">Grundwasserstand</div>
+        <div style="display:flex;gap:12px">
+          <div class="metric-mini" style="flex:1"><div class="val" style="color:#2563eb;font-size:1.2rem">3.2 m</div><div class="lbl" data-i18n="gw_elbe">Elbnähe</div></div>
+          <div class="metric-mini" style="flex:1"><div class="val" style="color:var(--green);font-size:1.2rem">7.8 m</div><div class="lbl" data-i18n="gw_inner">Innenstadt</div></div>
+          <div class="metric-mini" style="flex:1"><div class="val" style="color:var(--green);font-size:1.2rem">12.1 m</div><div class="lbl" data-i18n="gw_outer">Randlagen</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== ENERGY PAGE ===================== -->
+<div class="page" id="page-energy">
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title" data-i18n="en_title">Energie & Versorgung</h1>
+      <p class="page-sub" data-i18n="en_sub">Magdeburgs Energieinfrastruktur</p>
+    </div>
+  </div>
+  <div class="grid-main">
+    <div class="col-3 kpi-card kpi-amber">
+      <div class="card-header"><span class="card-title" data-i18n="solar_yield">Solarertrag heute</span></div>
+      <div class="metric-value" style="color:#d97706">42<span style="font-size:1rem;color:var(--muted-light)">MWh</span></div>
+      <div class="metric-label" data-i18n="solar_yield_sub">Stadtweite PV-Anlagen</div>
+      <div class="metric-delta delta-up">↑ 18% <span data-i18n="vs_prev_week">vs. Vorwoche</span></div>
+    </div>
+    <div class="col-3 kpi-card kpi-blue">
+      <div class="card-header"><span class="card-title" data-i18n="wind_power">Windkraft</span></div>
+      <div class="metric-value" style="color:#2563eb">118<span style="font-size:1rem;color:var(--muted-light)">MW</span></div>
+      <div class="metric-label" data-i18n="wind_power_sub">Region Magdeburg · aktiv</div>
+    </div>
+    <div class="col-3 kpi-card kpi-amber">
+      <div class="card-header"><span class="card-title" data-i18n="peak_load">Spitzenlast</span></div>
+      <div class="metric-value" style="color:#d97706">17:30</div>
+      <div class="metric-label" data-i18n="peak_load_sub">Erwartete Spitzenlast heute</div>
+      <div class="metric-delta" style="color:var(--muted-light)" data-i18n="peak_max">Max: 341 MW prognostiziert</div>
+    </div>
+    <div class="col-3 kpi-card kpi-green">
+      <div class="card-header"><span class="card-title" data-i18n="co2int">CO₂-Intensität</span></div>
+      <div class="metric-value" style="color:var(--green)">187<span style="font-size:1rem;color:var(--muted-light)">g/kWh</span></div>
+      <div class="metric-label" data-i18n="co2int_sub">Aktuell · Bundesschnitt: 380 g/kWh</div>
+      <div class="metric-delta delta-up" data-i18n="co2int_delta">51% unter Bundesniveau</div>
+    </div>
+
+    <div class="col-8 card">
+      <div class="card-header"><span class="card-title" data-i18n="energy_chart">Energieverbrauch vs. Erzeugung · 24h</span></div>
+      <div style="position:relative;height:240px"><canvas id="energyChart"></canvas></div>
+    </div>
+    <div class="col-4 card">
+      <div class="card-header"><span class="card-title" data-i18n="infra_status">Infrastruktur-Status</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="alert alert-green"><span class="alert-icon">✅</span><div><div class="alert-title" data-i18n="infra1_title">Stromnetz MVB</div><div class="alert-body" data-i18n="infra1_body">Alle Systeme nominal · 99.98% Verfügbarkeit</div></div></div>
+        <div class="alert alert-green"><span class="alert-icon">✅</span><div><div class="alert-title" data-i18n="infra2_title">Fernwärmenetz</div><div class="alert-body" data-i18n="infra2_body">Druck normal · Temperatur 82°C</div></div></div>
+        <div class="alert alert-amber"><span class="alert-icon">⚠️</span><div><div class="alert-title" data-i18n="infra3_title">Solaranlage Dachstaden</div><div class="alert-body" data-i18n="infra3_body">2 Module offline · Wartung geplant</div></div></div>
+        <div class="alert alert-green"><span class="alert-icon">✅</span><div><div class="alert-title" data-i18n="infra4_title">E-Ladenetz</div><div class="alert-body" data-i18n="infra4_body">42/48 Stationen aktiv · 87.5%</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== CITY PAGE ===================== -->
+<div class="page" id="page-city">
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title" data-i18n="city_title">Magdeburg entdecken</h1>
+      <p class="page-sub" data-i18n="city_sub">Geschichte, Kultur & Highlights der Ottostadt</p>
+    </div>
+  </div>
+  <div class="grid-main">
+    <!-- City intro -->
+    <div class="col-12 card" style="background:linear-gradient(135deg,var(--red-dark) 0%,var(--red) 100%);border:none;color:#fff">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px">
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:11px;color:rgba(255,255,255,0.6);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px" data-i18n="city_intro_label">Sachsen-Anhalt · Landeshauptstadt</div>
+          <h2 style="font-family:'Fraunces',serif;font-size:2rem;font-weight:700;color:#fff;margin-bottom:8px" data-i18n="city_intro_title">Die Ottostadt an der Elbe</h2>
+          <p style="font-size:14px;color:rgba(255,255,255,0.75);max-width:600px;line-height:1.6" data-i18n="city_intro_body">Magdeburg — gegründet 805 n. Chr. — ist eine der ältesten Städte Deutschlands. Mit über 1.200 Jahren Geschichte, dem ältesten Dom Deutschlands und dem Geburtsort des Luftballons ist die Elbestadt voller Überraschungen.</p>
+        </div>
+        <div style="display:flex;gap:20px;flex-wrap:wrap">
+          <div style="text-align:center"><div style="font-family:'Fraunces',serif;font-size:2.2rem;font-weight:700;color:#fff">~230K</div><div style="font-family:'DM Mono',monospace;font-size:10px;color:rgba(255,255,255,0.6);text-transform:uppercase" data-i18n="city_pop">Einwohner</div></div>
+          <div style="text-align:center"><div style="font-family:'Fraunces',serif;font-size:2.2rem;font-weight:700;color:#fff">201 km²</div><div style="font-family:'DM Mono',monospace;font-size:10px;color:rgba(255,255,255,0.6);text-transform:uppercase" data-i18n="city_area">Stadtfläche</div></div>
+          <div style="text-align:center"><div style="font-family:'Fraunces',serif;font-size:2.2rem;font-weight:700;color:#fff">805</div><div style="font-family:'DM Mono',monospace;font-size:10px;color:rgba(255,255,255,0.6);text-transform:uppercase" data-i18n="city_founded">Gründungsjahr</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Highlights -->
+    <div class="col-4 highlight-card">
+      <div class="highlight-icon">⛪</div>
+      <div class="highlight-title" data-i18n="hl1_title">Magdeburger Dom</div>
+      <div class="highlight-body" data-i18n="hl1_body">Der Dom zu Magdeburg ist der älteste gotische Dom Deutschlands (geweiht 1363). Hier liegt Kaiser Otto I., der Begründer des Heiligen Römischen Reiches, begraben. Seine zwei Türme ragen 100 Meter in den Himmel.</div>
+      <div class="highlight-tag" data-i18n="hl1_tag">📍 Domplatz · Eintritt frei</div>
+    </div>
+    <div class="col-4 highlight-card">
+      <div class="highlight-icon">🎈</div>
+      <div class="highlight-title" data-i18n="hl2_title">Geburtsort des Luftballons</div>
+      <div class="highlight-body" data-i18n="hl2_body">Otto von Guericke, geboren 1602 in Magdeburg, erfand den ersten Luftballon und die Luftpumpe. Mit seinen berühmten Magdeburger Halbkugeln bewies er 1654 die Existenz des Vakuums — Geschichte wurde hier gemacht!</div>
+      <div class="highlight-tag" data-i18n="hl2_tag">🔬 Kulturhistorisches Museum · tägl. 10–18 Uhr</div>
+    </div>
+    <div class="col-4 highlight-card">
+      <div class="highlight-icon">🌿</div>
+      <div class="highlight-title" data-i18n="hl3_title">Grünste Großstadt Deutschlands</div>
+      <div class="highlight-body" data-i18n="hl3_body">Magdeburg hat mehr Grünfläche pro Einwohner als jede andere deutsche Großstadt. Der Rotehornpark, der Herrenkrug und der Elbauenpark bieten über 500 Hektar Naherholung direkt am Wasser.</div>
+      <div class="highlight-tag" data-i18n="hl3_tag">🌳 500+ Hektar Grünfläche</div>
+    </div>
+    <div class="col-4 highlight-card">
+      <div class="highlight-icon">🏗️</div>
+      <div class="highlight-title" data-i18n="hl4_title">Magdeburger Recht</div>
+      <div class="highlight-body" data-i18n="hl4_body">Das Magdeburger Stadtrecht aus dem 13. Jahrhundert wurde zur Vorlage für über 1.000 Städte in ganz Europa — von Krakau bis Riga. Es gilt als einer der bedeutendsten Beiträge zur Rechtsgeschichte des Kontinents.</div>
+      <div class="highlight-tag" data-i18n="hl4_tag">🏛️ UNESCO-Dokumentenerbe</div>
+    </div>
+    <div class="col-4 highlight-card">
+      <div class="highlight-icon">🚢</div>
+      <div class="highlight-title" data-i18n="hl5_title">Wasserstraßenkreuz</div>
+      <div class="highlight-body" data-i18n="hl5_body">Das Wasserstraßenkreuz Magdeburg ist eine der spektakulärsten Wasserstraßen Europas: ein 918 Meter langes Kanalbrücken-Kreuz, das den Mittellandkanal über die Elbe führt. Schiffe fahren buchstäblich über den Fluss.</div>
+      <div class="highlight-tag" data-i18n="hl5_tag">🌉 918 m lang · Bauzeit 1998–2003</div>
+    </div>
+    <div class="col-4 highlight-card">
+      <div class="highlight-icon">🎭</div>
+      <div class="highlight-title" data-i18n="hl6_title">Händel & Kultur</div>
+      <div class="highlight-body" data-i18n="hl6_body">Magdeburg ist die Geburtsstadt Georg Friedrich Händels. Die Stadt beheimatet das Opernhaus Magdeburg, eine der meistbesuchten Bühnen Ostdeutschlands, sowie das jährliche Altstadtfest mit 200.000+ Besuchern.</div>
+      <div class="highlight-tag" data-i18n="hl6_tag">🎵 Altstadtfest · jährlich im Juni</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<footer>
+  <div class="footer-text" data-i18n="footer_left">Smart City Magdeburg · Dashboard 2025 · Tomorrow Labs</div>
+  <div class="footer-text" data-i18n="footer_right">Daten: MVB · Stadtwerke Magdeburg · DWD · Pegel Online · Open Data Sachsen-Anhalt</div>
+</footer>
+
+<script>
+// ============================================================
+// TRANSLATIONS
+// ============================================================
+const T = {
+  de: {
+    logo_text:'Smart City Magdeburg',logo_sub:'Echtzeit-Dashboard',
+    nav_overview:'Übersicht',nav_mobility:'Mobilität',nav_env:'Umwelt',nav_energy:'Energie',nav_city:'Die Stadt',
+    facts_label:'Wusstest du?',
+    ov_title:'Stadtüberblick',ov_lastupdate:'Letzte Aktualisierung:',
+    kpi_aqi:'Luftqualität AQI',badge_good:'Gut',kpi_aqi_sub:'Feinstaub PM2.5 · 12 µg/m³',vs_yesterday:'ggü. gestern',
+    kpi_elbe:'Elbe-Pegel',badge_normal:'Normal',kpi_elbe_sub:'Pegel Magdeburg · stabil',kpi_elbe_warn:'Warnstufe 1 bei 4.0 m',
+    kpi_traffic:'Verkehrsauslastung',badge_medium:'Mittel',kpi_traffic_sub:'Innenstadt · Hauptverkehrszeit',
+    kpi_energy:'Stromverbrauch',kpi_energy_sub:'Stadtweiter Verbrauch · jetzt',vs_weekavg:'vs. Wochenschnitt',
+    map_title:'Stadtkarte · Sensorübersicht',map_normal:'Normal',map_warn:'Warnung',map_alarm:'Alarm',
+    elbe_card_title:'Elbe-Pegel',elbe_forecast:'Prognose 24h: ↑ 2.31 m · kein Hochwasser',
+    alerts_title:'Aktive Meldungen',alerts_count:'1 Alarm',
+    alert1_title:'Wasserrohrbruch · Breiter Weg',alert1_body:'Straßensperrung aktiv · Einsatzkräfte vor Ort · Est. 3h',
+    alert2_title:'Stau A2 Ausfahrt Magdeburg-West',alert2_body:'Reisezeitverlust ca. 18 Min · Umleitung B1 empfohlen',
+    alert3_title:'Luftqualität verbessert',alert3_body:'PM2.5 unter WHO-Grenzwert · Günstig für Outdoor-Aktivitäten',
+    pvt_title:'ÖPNV-Auslastung',pvt_source:'Quelle: MVB Magdeburg · Echtzeit-API',
+    park_title:'Parkleitsystem',park_hbf:'HBF-Garage frei',park_alter:'Alter Markt frei',park_allee:'Allee-Center frei',park_breiter:'Breiter Weg frei',
+    charging:'E-Ladeinfrastruktur',
+    energy_mix_title:'Energiemix',energy_mix_badge:'73% Erneuerbar',
+    wind:'Wind',solar:'Solar',other_renew:'Sonstige',gas:'Gas',import:'Import',
+    traffic_chart_title:'Verkehr · Tagesverlauf',today:'Heute',
+    mob_title:'Mobilität & Verkehr',mob_sub:'Magdeburg bewegt sich',
+    bikes:'Fahrräder verfügbar',bikes_sub:'MDM Bike-Sharing · 28 Stationen',since_yesterday:'seit gestern',
+    escooter:'E-Scooter aktiv',escooter_sub:'Alle Anbieter · Innenstadt',escooter_load:'Auslastung: 58%',
+    jams:'Staus aktuell',jams_sub:'Ereignisse stadtweit',since_16:'seit 16:00 Uhr',
+    ferry:'Fähre Elbe',ferry_sub:'Buckau–Westerhüsen · Betrieb',ferry_next:'Nächste Abfahrt: 18:42',
+    district_traffic:'Verkehrsbelastung nach Stadtteil',modal_split:'Modalanteil',
+    oepnv:'ÖPNV',bicycle:'Fahrrad',car:'PKW',pedestrian:'Fußgänger',
+    env_title:'Umwelt & Klima',env_sub:'Natur & Nachhaltigkeit in Magdeburg',
+    temp:'Temperatur',temp_sub:'Innenstadt · Gefühlt 15°C',temp_range:'Hoch: 19° · Tief: 11°',
+    humidity:'Luftfeuchtigkeit',humidity_sub:'Relative Feuchte · moderat',
+    noise:'Lärmbelastung',noise_sub:'Durchschnitt Innenstadt',
+    co2:'CO₂-Einsparung',co2_sub:'Heute ggü. Vorjahresschnitt',co2_goal:'Ziel 2030: −40%',
+    air_trend:'Luftqualität 7-Tage-Trend',
+    soil:'Bodenfeuchtigkeit & Grundwasser',soil_zones:'Bodenfeuchtigkeit nach Zone',
+    groundwater:'Grundwasserstand',gw_elbe:'Elbnähe',gw_inner:'Innenstadt',gw_outer:'Randlagen',
+    en_title:'Energie & Versorgung',en_sub:'Magdeburgs Energieinfrastruktur',
+    solar_yield:'Solarertrag heute',solar_yield_sub:'Stadtweite PV-Anlagen',vs_prev_week:'vs. Vorwoche',
+    wind_power:'Windkraft',wind_power_sub:'Region Magdeburg · aktiv',
+    peak_load:'Spitzenlast',peak_load_sub:'Erwartete Spitzenlast heute',peak_max:'Max: 341 MW prognostiziert',
+    co2int:'CO₂-Intensität',co2int_sub:'Aktuell · Bundesschnitt: 380 g/kWh',co2int_delta:'51% unter Bundesniveau',
+    energy_chart:'Energieverbrauch vs. Erzeugung · 24h',
+    infra_status:'Infrastruktur-Status',
+    infra1_title:'Stromnetz MVB',infra1_body:'Alle Systeme nominal · 99.98% Verfügbarkeit',
+    infra2_title:'Fernwärmenetz',infra2_body:'Druck normal · Temperatur 82°C',
+    infra3_title:'Solaranlage Dachstaden',infra3_body:'2 Module offline · Wartung geplant',
+    infra4_title:'E-Ladenetz',infra4_body:'42/48 Stationen aktiv · 87.5%',
+    city_title:'Magdeburg entdecken',city_sub:'Geschichte, Kultur & Highlights der Ottostadt',
+    city_intro_label:'Sachsen-Anhalt · Landeshauptstadt',
+    city_intro_title:'Die Ottostadt an der Elbe',
+    city_intro_body:'Magdeburg — gegründet 805 n. Chr. — ist eine der ältesten Städte Deutschlands. Mit über 1.200 Jahren Geschichte, dem ältesten Dom Deutschlands und dem Geburtsort des Luftballons ist die Elbestadt voller Überraschungen.',
+    city_pop:'Einwohner',city_area:'Stadtfläche',city_founded:'Gründungsjahr',
+    hl1_title:'Magdeburger Dom',hl1_body:'Der Dom zu Magdeburg ist der älteste gotische Dom Deutschlands (geweiht 1363). Hier liegt Kaiser Otto I., der Begründer des Heiligen Römischen Reiches, begraben. Seine zwei Türme ragen 100 Meter in den Himmel.',hl1_tag:'📍 Domplatz · Eintritt frei',
+    hl2_title:'Geburtsort des Luftballons',hl2_body:'Otto von Guericke, geboren 1602 in Magdeburg, erfand den ersten Luftballon und die Luftpumpe. Mit seinen berühmten Magdeburger Halbkugeln bewies er 1654 die Existenz des Vakuums — Geschichte wurde hier gemacht!',hl2_tag:'🔬 Kulturhistorisches Museum · tägl. 10–18 Uhr',
+    hl3_title:'Grünste Großstadt Deutschlands',hl3_body:'Magdeburg hat mehr Grünfläche pro Einwohner als jede andere deutsche Großstadt. Der Rotehornpark, der Herrenkrug und der Elbauenpark bieten über 500 Hektar Naherholung direkt am Wasser.',hl3_tag:'🌳 500+ Hektar Grünfläche',
+    hl4_title:'Magdeburger Recht',hl4_body:'Das Magdeburger Stadtrecht aus dem 13. Jahrhundert wurde zur Vorlage für über 1.000 Städte in ganz Europa — von Krakau bis Riga. Es gilt als einer der bedeutendsten Beiträge zur Rechtsgeschichte des Kontinents.',hl4_tag:'🏛️ UNESCO-Dokumentenerbe',
+    hl5_title:'Wasserstraßenkreuz',hl5_body:'Das Wasserstraßenkreuz Magdeburg ist eine der spektakulärsten Wasserstraßen Europas: ein 918 Meter langes Kanalbrücken-Kreuz, das den Mittellandkanal über die Elbe führt. Schiffe fahren buchstäblich über den Fluss.',hl5_tag:'🌉 918 m lang · Bauzeit 1998–2003',
+    hl6_title:'Händel & Kultur',hl6_body:'Magdeburg ist die Geburtsstadt Georg Friedrich Händels. Die Stadt beheimatet das Opernhaus Magdeburg, eine der meistbesuchten Bühnen Ostdeutschlands, sowie das jährliche Altstadtfest mit 200.000+ Besuchern.',hl6_tag:'🎵 Altstadtfest · jährlich im Juni',
+    footer_left:'Smart City Magdeburg · Dashboard 2025 · Tomorrow Labs',
+    footer_right:'Daten: MVB · Stadtwerke Magdeburg · DWD · Pegel Online · Open Data Sachsen-Anhalt',
+    map_legend:'37 Sensoren aktiv · 1 Alarm',
+  },
+  en: {
+    logo_text:'Smart City Magdeburg',logo_sub:'Real-Time Dashboard',
+    nav_overview:'Overview',nav_mobility:'Mobility',nav_env:'Environment',nav_energy:'Energy',nav_city:'The City',
+    facts_label:'Did you know?',
+    ov_title:'City Overview',ov_lastupdate:'Last update:',
+    kpi_aqi:'Air Quality AQI',badge_good:'Good',kpi_aqi_sub:'Fine dust PM2.5 · 12 µg/m³',vs_yesterday:'vs. yesterday',
+    kpi_elbe:'Elbe River Level',badge_normal:'Normal',kpi_elbe_sub:'Gauge Magdeburg · stable',kpi_elbe_warn:'Warning level 1 at 4.0 m',
+    kpi_traffic:'Traffic Load',badge_medium:'Medium',kpi_traffic_sub:'City centre · rush hour',
+    kpi_energy:'Power Consumption',kpi_energy_sub:'City-wide load · now',vs_weekavg:'vs. weekly avg',
+    map_title:'City Map · Sensor Overview',map_normal:'Normal',map_warn:'Warning',map_alarm:'Alarm',
+    elbe_card_title:'Elbe Level',elbe_forecast:'Forecast 24h: ↑ 2.31 m · no flooding',
+    alerts_title:'Active Alerts',alerts_count:'1 Alarm',
+    alert1_title:'Water main break · Breiter Weg',alert1_body:'Road closure active · Emergency crews on site · Est. 3h',
+    alert2_title:'Traffic jam A2 exit Magdeburg-West',alert2_body:'~18 min delay · Diversion via B1 recommended',
+    alert3_title:'Air quality improved',alert3_body:'PM2.5 below WHO limit · Suitable for outdoor activities',
+    pvt_title:'Public Transit Load',pvt_source:'Source: MVB Magdeburg · Real-time API',
+    park_title:'Parking Guide',park_hbf:'HBF Garage free',park_alter:'Alter Markt free',park_allee:'Allee-Center free',park_breiter:'Breiter Weg free',
+    charging:'EV Charging Infrastructure',
+    energy_mix_title:'Energy Mix',energy_mix_badge:'73% Renewable',
+    wind:'Wind',solar:'Solar',other_renew:'Other',gas:'Gas',import:'Import',
+    traffic_chart_title:'Traffic · Daily trend',today:'Today',
+    mob_title:'Mobility & Traffic',mob_sub:'Magdeburg on the move',
+    bikes:'Bikes available',bikes_sub:'MDM Bike-Sharing · 28 stations',since_yesterday:'since yesterday',
+    escooter:'E-Scooters active',escooter_sub:'All providers · City centre',escooter_load:'Utilisation: 58%',
+    jams:'Traffic jams now',jams_sub:'Events city-wide',since_16:'since 16:00',
+    ferry:'Elbe Ferry',ferry_sub:'Buckau–Westerhüsen · Operating',ferry_next:'Next departure: 18:42',
+    district_traffic:'Traffic load by district',modal_split:'Modal Split',
+    oepnv:'Public transit',bicycle:'Bicycle',car:'Car',pedestrian:'Walking',
+    env_title:'Environment & Climate',env_sub:'Nature & sustainability in Magdeburg',
+    temp:'Temperature',temp_sub:'City centre · Feels like 15°C',temp_range:'High: 19° · Low: 11°',
+    humidity:'Humidity',humidity_sub:'Relative humidity · moderate',
+    noise:'Noise levels',noise_sub:'City centre average',
+    co2:'CO₂ savings',co2_sub:'Today vs. previous year avg',co2_goal:'Target 2030: −40%',
+    air_trend:'Air quality 7-day trend',
+    soil:'Soil moisture & groundwater',soil_zones:'Soil moisture by zone',
+    groundwater:'Groundwater depth',gw_elbe:'Near Elbe',gw_inner:'City centre',gw_outer:'Outer areas',
+    en_title:'Energy & Supply',en_sub:'Magdeburg\'s energy infrastructure',
+    solar_yield:'Solar yield today',solar_yield_sub:'City-wide PV installations',vs_prev_week:'vs. last week',
+    wind_power:'Wind energy',wind_power_sub:'Region Magdeburg · active',
+    peak_load:'Peak demand',peak_load_sub:'Expected peak today',peak_max:'Max: 341 MW forecast',
+    co2int:'CO₂ intensity',co2int_sub:'Current · National avg: 380 g/kWh',co2int_delta:'51% below national level',
+    energy_chart:'Energy consumption vs. generation · 24h',
+    infra_status:'Infrastructure status',
+    infra1_title:'MVB power grid',infra1_body:'All systems nominal · 99.98% uptime',
+    infra2_title:'District heating',infra2_body:'Pressure normal · Temperature 82°C',
+    infra3_title:'Solar plant Dachstaden',infra3_body:'2 modules offline · maintenance scheduled',
+    infra4_title:'EV charging network',infra4_body:'42/48 stations active · 87.5%',
+    city_title:'Discover Magdeburg',city_sub:'History, culture & highlights of the Ottostadt',
+    city_intro_label:'Saxony-Anhalt · State Capital',
+    city_intro_title:'The Ottostadt on the Elbe',
+    city_intro_body:'Magdeburg — founded in 805 AD — is one of Germany\'s oldest cities. With over 1,200 years of history, Germany\'s oldest cathedral, and the birthplace of the hot-air balloon, the Elbe city is full of surprises.',
+    city_pop:'Residents',city_area:'City area',city_founded:'Founded',
+    hl1_title:'Magdeburg Cathedral',hl1_body:'The Cathedral of Magdeburg is Germany\'s oldest Gothic cathedral (consecrated 1363). Emperor Otto I, founder of the Holy Roman Empire, is buried here. Its twin towers soar 100 metres into the sky.',hl1_tag:'📍 Domplatz · Free admission',
+    hl2_title:'Birthplace of the Balloon',hl2_body:'Otto von Guericke, born 1602 in Magdeburg, invented the first hot-air balloon and the air pump. In 1654, with his famous Magdeburg hemispheres, he demonstrated the existence of vacuum — history was made here!',hl2_tag:'🔬 Cultural History Museum · daily 10–18',
+    hl3_title:'Germany\'s Greenest City',hl3_body:'Magdeburg has more green space per resident than any other major German city. Rotehornpark, Herrenkrug, and Elbauenpark offer over 500 hectares of recreation right on the water.',hl3_tag:'🌳 500+ hectares of green space',
+    hl4_title:'Magdeburg Law',hl4_body:'The Magdeburg city law from the 13th century served as a model for over 1,000 cities across Europe — from Kraków to Riga. It is considered one of the most significant contributions to European legal history.',hl4_tag:'🏛️ UNESCO Documentary Heritage',
+    hl5_title:'Waterway Junction',hl5_body:'The Magdeburg Water Bridge is one of Europe\'s most spectacular waterways: a 918-metre canal bridge that carries the Mittelland Canal over the Elbe. Ships literally sail above the river.',hl5_tag:'🌉 918 m long · Built 1998–2003',
+    hl6_title:'Handel & Culture',hl6_body:'Magdeburg is the birthplace of Georg Friedrich Handel. The city hosts the Opernhaus Magdeburg, one of the most-visited stages in eastern Germany, and the annual Altstadtfest with 200,000+ visitors.',hl6_tag:'🎵 Altstadtfest · annually in June',
+    footer_left:'Smart City Magdeburg · Dashboard 2025 · Tomorrow Labs',
+    footer_right:'Data: MVB · Stadtwerke Magdeburg · DWD · Pegel Online · Open Data Saxony-Anhalt',
+    map_legend:'37 sensors active · 1 alarm',
+  }
+};
+
+let currentLang = 'de';
+
+function setLang(lang) {
+  currentLang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.textContent === lang.toUpperCase()));
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (T[lang][key]) el.textContent = T[lang][key];
+  });
+  const ml = document.getElementById('map-legend-text');
+  if (ml) ml.textContent = T[lang].map_legend || T.de.map_legend;
+  document.documentElement.lang = lang;
+  buildFacts();
+}
+
+// ============================================================
+// FUN FACTS
+// ============================================================
+const FACTS = {
+  de: [
+    {emoji:'🏗️', icon:'🏙️', title:'Deutschlands ältester gotischer Dom', detail:'Der Magdeburger Dom wurde 1363 fertiggestellt und ist damit der älteste gotische Dom Deutschlands. Kaiser Otto I. liegt hier begraben.'},
+    {emoji:'🎈', icon:'💡', title:'Geburtsort des Luftballons', detail:'Otto von Guericke erfand 1650 die Luftpumpe und demonstrierte 1654 mit den berühmten Halbkugeln das Vakuum — alles in Magdeburg!'},
+    {emoji:'🌊', icon:'🚢', title:'Schiffe fahren ÜBER den Fluss', detail:'Das Wasserstraßenkreuz ist 918 m lang und trägt den Mittellandkanal über die Elbe. Gebaut 1998–2003, ein Ingenieurwunder!'},
+    {emoji:'⚖️', icon:'🏛️', title:'1.000+ Städte nach Magdeburger Vorbild', detail:'Das Magdeburger Stadtrecht aus dem 13. Jh. war Vorbild für über 1.000 europäische Städte von Krakau bis Riga — UNESCO-Erbe!'},
+    {emoji:'🌳', icon:'🌿', title:'Grünste Großstadt Deutschlands', detail:'Magdeburg hat mehr Grünfläche pro Kopf als jede andere deutsche Großstadt: Herrenkrug, Rotehornpark, Elbauenpark und 500+ Hektar Natur.'},
+    {emoji:'⚽', icon:'🏟️', title:'1. FC Magdeburg — Europapokalsieger', detail:'1974 gewann der 1. FC Magdeburg den UEFA-Europapokal der Pokalsieger — als einziger Ostdeutscher Vereinsfußball-Klub überhaupt!'},
+    {emoji:'🎵', icon:'🎶', title:'Georg Friedrich Händel wurde hier geboren', detail:'Der Barockkomponist Georg Friedrich Händel (1685) stammt aus Halle, aber sein Geist lebt in Magdeburg: Die Händel-Festspiele zählen zu den bedeutendsten Festivals.'},
+    {emoji:'🔬', icon:'🧪', title:'Vakuum aus Magdeburg', detail:'Otto von Guericke ließ 1654 zwei Bronzehalbkugeln zusammenstecken — 16 Pferde konnten sie nicht auseinanderziehen. Beweis: Das Vakuum existiert!'},
+    {emoji:'🌉', icon:'🏗️', title:'Elbbrücken verbinden die Stadt', detail:'Magdeburg hat 8 Brücken über die Elbe, darunter die historische Hubbrücke und die moderne Strombrücke. Die Elbe teilt und verbindet die Stadt.'},
+    {emoji:'🏙️', icon:'📅', title:'1.200 Jahre Geschichte', detail:'Magdeburg wurde 805 von Karl dem Großen als Grenzfestung erwähnt. Heute ist die Ottostadt Landeshauptstadt von Sachsen-Anhalt mit ~230.000 Einwohnern.'},
+  ],
+  en: [
+    {emoji:'🏗️', icon:'🏙️', title:'Germany\'s oldest Gothic cathedral', detail:'Magdeburg Cathedral was completed in 1363, making it Germany\'s oldest Gothic cathedral. Emperor Otto I is buried here.'},
+    {emoji:'🎈', icon:'💡', title:'Birthplace of the balloon', detail:'Otto von Guericke invented the air pump in 1650 and demonstrated the existence of vacuum in 1654 using his famous hemispheres — all in Magdeburg!'},
+    {emoji:'🌊', icon:'🚢', title:'Ships sail ABOVE the river', detail:'The Magdeburg Water Bridge is 918 m long and carries the Mittelland Canal over the Elbe river. Built 1998–2003, it\'s an engineering marvel!'},
+    {emoji:'⚖️', icon:'🏛️', title:'1,000+ cities modelled on Magdeburg law', detail:'Magdeburg\'s 13th-century city law served as a template for over 1,000 European cities from Kraków to Riga — UNESCO documentary heritage!'},
+    {emoji:'🌳', icon:'🌿', title:'Germany\'s greenest major city', detail:'Magdeburg has more green space per capita than any other major German city: Herrenkrug, Rotehornpark, Elbauenpark and 500+ hectares of nature.'},
+    {emoji:'⚽', icon:'🏟️', title:'1. FC Magdeburg — European cup winners', detail:'In 1974, 1. FC Magdeburg won the UEFA Cup Winners\' Cup — the only East German football club to ever win a European title!'},
+    {emoji:'🔬', icon:'🧪', title:'Vacuum from Magdeburg', detail:'Otto von Guericke placed two bronze hemispheres together in 1654 — 16 horses couldn\'t pull them apart. Proof: the vacuum exists!'},
+    {emoji:'🌉', icon:'🏗️', title:'Elbe bridges connect the city', detail:'Magdeburg has 8 bridges over the Elbe, including the historic lift bridge and the modern Strombrücke. The Elbe divides and unites the city.'},
+    {emoji:'🏙️', icon:'📅', title:'1,200 years of history', detail:'Magdeburg was first mentioned in 805 AD by Charlemagne as a frontier fortress. Today the Ottostadt is Saxony-Anhalt\'s capital with ~230,000 residents.'},
+  ]
+};
+
+let factIndex = 0;
+let factTimer = null;
+let factExiting = false;
+
+function buildFacts() {
+  const facts = FACTS[currentLang];
+  const container = document.getElementById('facts-content');
+  const dotsEl = document.getElementById('facts-dots');
+  if (!container) return;
+  container.innerHTML = '';
+  dotsEl.innerHTML = '';
+  facts.forEach((f, i) => {
+    const slide = document.createElement('div');
+    slide.className = 'fact-slide' + (i === factIndex ? ' active' : '');
+    slide.innerHTML = `<div class="fact-emoji">${f.emoji}</div><div class="fact-text">${f.title}</div><div class="fact-detail">${f.detail}</div>`;
+    container.appendChild(slide);
+    const dot = document.createElement('div');
+    dot.className = 'fact-dot' + (i === factIndex ? ' active' : '');
+    dot.onclick = () => goToFact(i);
+    dotsEl.appendChild(dot);
+  });
+  updateSidebarIcon();
+}
+
+function goToFact(idx) {
+  if (factExiting) return;
+  factExiting = true;
+  const facts = FACTS[currentLang];
+  const slides = document.querySelectorAll('.fact-slide');
+  const dots = document.querySelectorAll('.fact-dot');
+  if (slides[factIndex]) slides[factIndex].classList.add('exiting');
+  setTimeout(() => {
+    if (slides[factIndex]) { slides[factIndex].classList.remove('active','exiting'); }
+    factIndex = (idx + facts.length) % facts.length;
+    if (slides[factIndex]) slides[factIndex].classList.add('active');
+    dots.forEach((d,i) => d.classList.toggle('active', i === factIndex));
+    updateSidebarIcon();
+    factExiting = false;
+  }, 350);
+}
+
+function nextFact() {
+  clearInterval(factTimer);
+  goToFact(factIndex + 1);
+  startFactTimer();
+}
+function prevFact() {
+  clearInterval(factTimer);
+  goToFact(factIndex - 1);
+  startFactTimer();
+}
+function updateSidebarIcon() {
+  const facts = FACTS[currentLang];
+  const el = document.getElementById('fact-sidebar-icon');
+  if (el && facts[factIndex]) el.textContent = facts[factIndex].icon;
+}
+function startFactTimer() {
+  factTimer = setInterval(() => { goToFact(factIndex + 1); }, 5000);
+}
+
+// ============================================================
+// CLOCK
+// ============================================================
+function updateClock() {
+  const now = new Date();
+  const locale = currentLang === 'de' ? 'de-DE' : 'en-GB';
+  document.getElementById('clock').textContent = now.toLocaleTimeString('de-DE');
+  const dd = document.getElementById('date-display');
+  if (dd) dd.textContent = now.toLocaleDateString(locale, {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const lu = document.getElementById('last-update');
+  if (lu) lu.textContent = now.toLocaleTimeString('de-DE');
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// ============================================================
+// TAB NAVIGATION
+// ============================================================
+function switchPage(id, event) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (event && event.target) event.target.classList.add('active');
+  initChartsForPage(id);
+}
+
+const chartsInit = {};
+function initChartsForPage(id) {
+  if (chartsInit[id]) return;
+  chartsInit[id] = true;
+  if (id === 'overview') initOverviewCharts();
+  else if (id === 'mobility') initMobilityCharts();
+  else if (id === 'environment') initEnvironmentCharts();
+  else if (id === 'energy') initEnergyCharts();
+}
+
+// ============================================================
+// CHART CONFIG
+// ============================================================
+const GRID = {color:'rgba(82,15,0,0.06)',drawBorder:false};
+const TICK = {color:'#b07060',font:{family:'DM Mono, monospace',size:10}};
+
+function initOverviewCharts() {
+  new Chart(document.getElementById('energyDonut'), {
+    type:'doughnut',
+    data:{labels:['Wind','Solar','Sonstige','Gas','Import'],
+      datasets:[{data:[42,18,13,22,5],
+        backgroundColor:['#E84E0C','#d97706','#15803d','#7c6060','#1d4ed8'],
+        borderWidth:2, borderColor:'#fff', hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.label+': '+ctx.parsed+'%'}}}}
+  });
+  const hrs = Array.from({length:18},(_,i)=>(i+6)+':00');
+  const vol = [12,18,32,48,62,74,68,55,60,72,78,82,67,59,63,71,80,74];
+  new Chart(document.getElementById('trafficChart'), {
+    type:'line',
+    data:{labels:hrs, datasets:[
+      {label:'Heute',data:vol,borderColor:'#E84E0C',backgroundColor:'rgba(232,78,12,0.08)',fill:true,tension:0.4,pointRadius:2,borderWidth:2.5},
+      {label:'Ø Vorwoche',data:vol.map(v=>Math.round(v*0.88)),borderColor:'rgba(180,96,60,0.4)',backgroundColor:'transparent',tension:0.4,pointRadius:0,borderWidth:1.5,borderDash:[4,4]}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:GRID,ticks:{...TICK,maxRotation:0,maxTicksLimit:8}},y:{grid:GRID,ticks:TICK,beginAtZero:true}}}
+  });
+}
+
+function initMobilityCharts() {
+  new Chart(document.getElementById('districtTraffic'), {
+    type:'bar',
+    data:{labels:['Altstadt','Neustadt','Stadtfeld','Sudenburg','Buckau','Herrenkrug','Reform','Lemsdorf'],
+      datasets:[{label:'Auslastung %',data:[82,67,54,45,38,29,61,72],
+        backgroundColor: ctx=>{const v=ctx.parsed.y;return v>75?'#E84E0C':v>55?'#d97706':'#15803d';},
+        borderWidth:0, borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:GRID,ticks:TICK},y:{grid:GRID,ticks:TICK,max:100,beginAtZero:true}}}
+  });
+  new Chart(document.getElementById('modalSplit'), {
+    type:'doughnut',
+    data:{labels:['ÖPNV','Fahrrad','PKW','Fuß'],
+      datasets:[{data:[38,22,32,8],
+        backgroundColor:['#1d4ed8','#15803d','#7c6060','#E84E0C'],
+        borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:false}}}
+  });
+}
+
+function initEnvironmentCharts() {
+  const days_de = ['Mo','Di','Mi','Do','Fr','Sa','So'];
+  const days_en = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  new Chart(document.getElementById('airChart'), {
+    type:'line',
+    data:{labels: days_de, datasets:[
+      {label:'PM2.5 AQI',data:[58,61,52,47,44,39,42],borderColor:'#d97706',backgroundColor:'rgba(217,119,6,0.08)',fill:true,tension:0.4,pointRadius:4,borderWidth:2.5,pointBackgroundColor:'#d97706'},
+      {label:'NO₂ AQI',data:[42,45,38,34,32,28,31],borderColor:'#1d4ed8',backgroundColor:'rgba(29,78,216,0.08)',fill:true,tension:0.4,pointRadius:4,borderWidth:2.5,pointBackgroundColor:'#1d4ed8'}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#b07060',font:{family:'DM Mono, monospace',size:10},boxWidth:10,boxHeight:10}}},
+      scales:{x:{grid:GRID,ticks:TICK},y:{grid:GRID,ticks:TICK,beginAtZero:true}}}
+  });
+}
+
+function initEnergyCharts() {
+  const hrs = Array.from({length:24},(_,i)=>i+':00');
+  const cons = [180,160,155,148,142,138,145,190,240,280,295,300,288,275,270,280,310,330,341,320,290,250,220,195];
+  const gen = [40,35,30,28,25,22,30,80,150,200,230,250,240,220,200,180,150,100,60,20,15,12,10,8];
+  new Chart(document.getElementById('energyChart'), {
+    type:'line',
+    data:{labels:hrs, datasets:[
+      {label:'Verbrauch (MW)',data:cons,borderColor:'#E84E0C',backgroundColor:'rgba(232,78,12,0.06)',fill:true,tension:0.4,pointRadius:0,borderWidth:2.5},
+      {label:'Erzeugung (MW)',data:gen,borderColor:'#15803d',backgroundColor:'rgba(21,128,61,0.08)',fill:true,tension:0.4,pointRadius:0,borderWidth:2.5}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#b07060',font:{family:'DM Mono, monospace',size:10},boxWidth:10,boxHeight:10}}},
+      scales:{x:{grid:GRID,ticks:{...TICK,maxTicksLimit:12}},y:{grid:GRID,ticks:TICK,beginAtZero:true}}}
+  });
+}
+
+// ============================================================
+// BOOT
+// ============================================================
+buildFacts();
+startFactTimer();
+initOverviewCharts();
+chartsInit['overview'] = true;
+</script>
+
+<!-- ============================================================
+     INTERACTIVE CYBERPUNK MAP
+     ============================================================ -->
+<script>
+(function() {
+  // --- POI DATA for Magdeburg ---
+  const POIS = [
+    // EVENTS
+    {cat:'events', lat:52.1305, lng:11.6276, name:'Altstadtfest 2025', detail:'Annual summer festival · 200k visitors', icon:'🎉', color:'#a855f7'},
+    {cat:'events', lat:52.1371, lng:11.6414, name:'Konzert Opernhaus', detail:'Tonight 19:30 · Tickets available', icon:'🎭', color:'#a855f7'},
+    {cat:'events', lat:52.1199, lng:11.6350, name:'Stadtpark Open Air', detail:'Live Music · Free entry', icon:'🎵', color:'#a855f7'},
+    {cat:'events', lat:52.1443, lng:11.6188, name:'Domplatz Markt', detail:'Weekly market · Sat & Wed 7–13h', icon:'🏛️', color:'#a855f7'},
+    // BARS
+    {cat:'bars', lat:52.1312, lng:11.6389, name:'Biergarten Elbe', detail:'River view · Open until 01:00', icon:'🍺', color:'#f59e0b'},
+    {cat:'bars', lat:52.1284, lng:11.6301, name:'Hafen Bar', detail:'Craft beer · DJ nights Fri–Sat', icon:'🍻', color:'#f59e0b'},
+    {cat:'bars', lat:52.1340, lng:11.6450, name:'Zwickauer Bar', detail:'Cocktails & spirits · until 03:00', icon:'🍸', color:'#f59e0b'},
+    {cat:'bars', lat:52.1258, lng:11.6412, name:'Kneipe Sudenburg', detail:'Local favorite · Sports on screen', icon:'🍺', color:'#f59e0b'},
+    {cat:'bars', lat:52.1395, lng:11.6270, name:'Rooftop Lounge', detail:'Skyline views · Reservations needed', icon:'🥂', color:'#f59e0b'},
+    // RESTAURANTS
+    {cat:'restaurants', lat:52.1327, lng:11.6355, name:'Zum Alten Fritz', detail:'German cuisine · ★ 4.6 · Open now', icon:'🍽️', color:'#22c55e'},
+    {cat:'restaurants', lat:52.1299, lng:11.6420, name:'Elbperle', detail:'Fish & seafood · River view', icon:'🐟', color:'#22c55e'},
+    {cat:'restaurants', lat:52.1362, lng:11.6310, name:'Taj Mahal Magdeburg', detail:'Indian · Vegan options · ★ 4.4', icon:'🍛', color:'#22c55e'},
+    {cat:'restaurants', lat:52.1410, lng:11.6390, name:'Pizzeria Bella Italia', detail:'Wood-fired pizza · Family friendly', icon:'🍕', color:'#22c55e'},
+    {cat:'restaurants', lat:52.1245, lng:11.6355, name:'Sushi Koi', detail:'Japanese · Omakase available', icon:'🍱', color:'#22c55e'},
+    {cat:'restaurants', lat:52.1350, lng:11.6200, name:'Marktcafé', detail:'Brunch all day · ★ 4.7 · Busy now', icon:'☕', color:'#22c55e'},
+    // STORES
+    {cat:'stores', lat:52.1316, lng:11.6375, name:'Karstadt Magdeburg', detail:'Department store · Open 09–20h', icon:'🛍️', color:'#3b82f6'},
+    {cat:'stores', lat:52.1278, lng:11.6340, name:'Allee-Center', detail:'Shopping mall · 100+ stores', icon:'🏬', color:'#3b82f6'},
+    {cat:'stores', lat:52.1390, lng:11.6430, name:'Bio-Markt Neustadt', detail:'Organic grocery · Local products', icon:'🌿', color:'#3b82f6'},
+    {cat:'stores', lat:52.1430, lng:11.6280, name:'Buchhandlung Doppelpunkt', detail:'Books & stationery · Est. 1984', icon:'📚', color:'#3b82f6'},
+    // SENSORS
+    {cat:'sensors', lat:52.1320, lng:11.6280, name:'Sensor #S-07 · Innenstadt', detail:'AQI: 42 · PM2.5: 12 µg/m³ · OK', icon:'📡', color:'#15803d', status:'green'},
+    {cat:'sensors', lat:52.1420, lng:11.6240, name:'Sensor #S-12 · Alte Neustadt', detail:'AQI: 38 · PM2.5: 10 µg/m³ · OK', icon:'📡', color:'#15803d', status:'green'},
+    {cat:'sensors', lat:52.1200, lng:11.6370, name:'Sensor #S-19 · Buckau', detail:'AQI: 61 · ⚠ erhöhte Werte', icon:'📡', color:'#d97706', status:'amber'},
+    {cat:'sensors', lat:52.1360, lng:11.6450, name:'Sensor #S-03 · Stadtfeld', detail:'AQI: 42 · Alles normal', icon:'📡', color:'#15803d', status:'green'},
+    {cat:'sensors', lat:52.1250, lng:11.6300, name:'Sensor #S-22 · Reform', detail:'⛔ Wasserrohrbruch gemeldet', icon:'🔴', color:'#E84E0C', status:'red'},
+    {cat:'sensors', lat:52.1470, lng:11.6390, name:'Sensor #S-31 · Herrenkrug', detail:'Lärm: 48 dB · Feuchte: 72%', icon:'📡', color:'#15803d', status:'green'},
+  ];
+
+  let cityMap = null;
+  let markerGroups = {};
+  let activeFilter = 'all';
+
+  function createMarkerIcon(poi) {
+    const size = poi.cat === 'sensors' ? 28 : 34;
+    const pulse = poi.status === 'red' ? `
+      <div style="position:absolute;inset:-6px;border-radius:50%;border:2px solid ${poi.color};animation:map-pulse 2s infinite;opacity:0.6"></div>
+    ` : '';
+    return L.divIcon({
+      className: '',
+      iconSize: [size, size],
+      iconAnchor: [size/2, size/2],
+      popupAnchor: [0, -size/2 - 4],
+      html: `
+        <div style="position:relative;width:${size}px;height:${size}px">
+          ${pulse}
+          <div style="
+            width:${size}px;height:${size}px;border-radius:50%;
+            background:${poi.color}22;
+            border:2px solid ${poi.color};
+            display:flex;align-items:center;justify-content:center;
+            font-size:${poi.cat==='sensors'?12:16}px;
+            box-shadow:0 0 12px ${poi.color}66;
+            backdrop-filter:blur(2px);
+            cursor:pointer;
+          ">${poi.icon}</div>
+        </div>
+      `
+    });
+  }
+
+  function initMap() {
+    if (cityMap) return;
+    // Add keyframe for pulse animation
+    if (!document.getElementById('map-keyframes')) {
+      const style = document.createElement('style');
+      style.id = 'map-keyframes';
+      style.textContent = `@keyframes map-pulse{0%{transform:scale(1);opacity:0.6}50%{transform:scale(1.6);opacity:0}100%{transform:scale(1);opacity:0}}`;
+      document.head.appendChild(style);
+    }
+
+    cityMap = L.map('city-map', {
+      center: [52.1316, 11.6391],
+      zoom: 14,
+      zoomControl: true,
+      attributionControl: true,
+    });
+
+    // Cartographic tile with dark cyberpunk feel
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '© OpenStreetMap © CARTO',
+      subdomains: 'abcd',
+      maxZoom: 19
+    }).addTo(cityMap);
+
+    // Build marker groups by category
+    const cats = ['events', 'bars', 'restaurants', 'stores', 'sensors'];
+    cats.forEach(cat => { markerGroups[cat] = []; });
+
+    POIS.forEach(poi => {
+      const marker = L.marker([poi.lat, poi.lng], { icon: createMarkerIcon(poi) });
+      marker.bindPopup(`<b>${poi.icon} ${poi.name}</b>${poi.detail}<br><span style="color:rgba(255,255,255,0.45);font-size:9px;text-transform:uppercase;letter-spacing:0.08em">${poi.cat}</span>`);
+      marker.addTo(cityMap);
+      markerGroups[poi.cat].push(marker);
+    });
+
+    updatePoiCount();
+  }
+
+  function filterMap(cat) {
+    activeFilter = cat;
+    // Update button states
+    document.querySelectorAll('.map-filter-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.cat === cat);
+    });
+
+    if (!cityMap) return;
+
+    POIS.forEach((poi, i) => {
+      const marker = markerGroups[poi.cat][markerGroups[poi.cat].indexOf(
+        markerGroups[poi.cat].find((m, mi) => {
+          // Match by order within group
+          return true; // we'll handle below
+        })
+      )];
+    });
+
+    // Simpler approach: track markers with index
+    let idx = {events:0, bars:0, restaurants:0, stores:0, sensors:0};
+    POIS.forEach(poi => {
+      const marker = markerGroups[poi.cat][idx[poi.cat]];
+      idx[poi.cat]++;
+      if (!marker) return;
+      if (cat === 'all' || cat === poi.cat) {
+        marker.addTo(cityMap);
+      } else {
+        cityMap.removeLayer(marker);
+      }
+    });
+
+    updatePoiCount();
+  }
+
+  function updatePoiCount() {
+    const count = activeFilter === 'all' ? POIS.length :
+      POIS.filter(p => p.cat === activeFilter).length;
+    const el = document.getElementById('map-poi-count');
+    if (el) el.textContent = count + ' places shown';
+  }
+
+  // Expose globally
+  window.filterMap = filterMap;
+
+  // Init when overview tab is visible (it's the default active page)
+  function tryInitMap() {
+    if (document.getElementById('city-map') && 
+        typeof L !== 'undefined' &&
+        document.getElementById('page-overview').classList.contains('active')) {
+      initMap();
+    }
+  }
+
+  // Wait for Leaflet to load
+  window.addEventListener('load', () => {
+    setTimeout(tryInitMap, 200);
+  });
+
+  // Also re-init when switching to overview tab
+  const origSwitchPage = window.switchPage;
+  window.switchPage = function(id, event) {
+    origSwitchPage(id, event);
+    if (id === 'overview') setTimeout(tryInitMap, 100);
+  };
+
+})();
+</script>
+
+<!-- ============================================================
+     LIVE DATA ENGINE — updates KPIs + charts every 8s
+     ============================================================ -->
+<script>
+(function() {
+  // --- Live state ---
+  const state = {
+    aqi: 42, elbe: 2.14, traffic: 67, energy: 284,
+    bikes: 184, scooters: 312, jams: 7,
+    temp: 17, humidity: 63, noise: 54,
+    solar: 42, wind: 118, co2int: 187,
+    parking: { hbf: 312, alter: 47, allee: 88, breiter: 3 },
+    transit: { t1: 82, t2: 61, t3: 45, b51: 33, b60: 55, b62: 40 },
+  };
+
+  function jitter(val, pct, min, max) {
+    const delta = val * pct * (Math.random() - 0.5) * 2;
+    return Math.max(min, Math.min(max, Math.round((val + delta) * 10) / 10));
+  }
+
+  function flashEl(el) {
+    if (!el) return;
+    el.classList.remove('kpi-updated');
+    void el.offsetWidth;
+    el.classList.add('kpi-updated');
+  }
+
+  // --- KPI element mappings ---
+  // We'll query by textContent proximity — use IDs injected below
+  function updateKPIs() {
+    // AQI
+    state.aqi = jitter(state.aqi, 0.05, 20, 80);
+    const aqiEl = document.querySelector('[data-live="aqi"]');
+    if (aqiEl) { aqiEl.textContent = Math.round(state.aqi); flashEl(aqiEl.closest('.kpi-card')); }
+
+    // Elbe
+    state.elbe = jitter(state.elbe, 0.008, 1.8, 2.6);
+    const elbeKpi = document.querySelector('[data-live="elbe"]');
+    if (elbeKpi) { elbeKpi.textContent = state.elbe.toFixed(2); flashEl(elbeKpi.closest('.kpi-card')); }
+    const elbeCard = document.querySelector('[data-live="elbe-card"]');
+    if (elbeCard) elbeCard.textContent = state.elbe.toFixed(2) + ' m';
+    const riverFill = document.querySelector('.river-fill');
+    if (riverFill) riverFill.style.width = Math.round((state.elbe / 7) * 100) + '%';
+
+    // Traffic
+    state.traffic = jitter(state.traffic, 0.06, 20, 95);
+    const trafficEl = document.querySelector('[data-live="traffic"]');
+    if (trafficEl) { trafficEl.textContent = Math.round(state.traffic); flashEl(trafficEl.closest('.kpi-card')); }
+
+    // Energy
+    state.energy = jitter(state.energy, 0.04, 220, 380);
+    const energyEl = document.querySelector('[data-live="energy"]');
+    if (energyEl) { energyEl.textContent = Math.round(state.energy); flashEl(energyEl.closest('.kpi-card')); }
+
+    // Mobility page
+    state.bikes = jitter(state.bikes, 0.04, 100, 250);
+    const bikesEl = document.querySelector('[data-live="bikes"]');
+    if (bikesEl) bikesEl.textContent = Math.round(state.bikes);
+
+    state.scooters = jitter(state.scooters, 0.04, 200, 400);
+    const scEl = document.querySelector('[data-live="scooters"]');
+    if (scEl) scEl.textContent = Math.round(state.scooters);
+
+    state.jams = Math.max(0, Math.min(15, state.jams + (Math.random() > 0.7 ? (Math.random() > 0.5 ? 1 : -1) : 0)));
+    const jamsEl = document.querySelector('[data-live="jams"]');
+    if (jamsEl) jamsEl.textContent = Math.round(state.jams);
+
+    // Environment page
+    state.temp = jitter(state.temp, 0.02, 10, 30);
+    const tempEl = document.querySelector('[data-live="temp"]');
+    if (tempEl) tempEl.textContent = state.temp.toFixed(1) + '°';
+
+    state.humidity = jitter(state.humidity, 0.03, 30, 95);
+    const humEl = document.querySelector('[data-live="humidity"]');
+    if (humEl) humEl.textContent = Math.round(state.humidity);
+
+    state.noise = jitter(state.noise, 0.03, 40, 80);
+    const noiseEl = document.querySelector('[data-live="noise"]');
+    if (noiseEl) noiseEl.textContent = Math.round(state.noise);
+
+    // Energy page
+    state.solar = jitter(state.solar, 0.06, 10, 80);
+    const solarEl = document.querySelector('[data-live="solar"]');
+    if (solarEl) solarEl.textContent = Math.round(state.solar);
+
+    state.wind = jitter(state.wind, 0.05, 60, 180);
+    const windEl = document.querySelector('[data-live="wind"]');
+    if (windEl) windEl.textContent = Math.round(state.wind);
+
+    state.co2int = jitter(state.co2int, 0.04, 120, 280);
+    const co2El = document.querySelector('[data-live="co2int"]');
+    if (co2El) co2El.textContent = Math.round(state.co2int);
+
+    // Parking
+    state.parking.hbf = jitter(state.parking.hbf, 0.07, 0, 500);
+    state.parking.alter = jitter(state.parking.alter, 0.1, 0, 200);
+    state.parking.allee = jitter(state.parking.allee, 0.08, 0, 300);
+    state.parking.breiter = jitter(state.parking.breiter, 0.2, 0, 50);
+    const pEl = (k) => document.querySelector('[data-live="park-'+k+'"]');
+    if (pEl('hbf')) pEl('hbf').textContent = Math.round(state.parking.hbf);
+    if (pEl('alter')) pEl('alter').textContent = Math.round(state.parking.alter);
+    if (pEl('allee')) pEl('allee').textContent = Math.round(state.parking.allee);
+    if (pEl('breiter')) pEl('breiter').textContent = Math.round(state.parking.breiter);
+
+    // Transit bars
+    Object.keys(state.transit).forEach(k => {
+      state.transit[k] = Math.round(jitter(state.transit[k], 0.07, 5, 100));
+      const bar = document.querySelector('[data-live-bar="'+k+'"]');
+      const val = document.querySelector('[data-live-val="'+k+'"]');
+      if (bar) bar.style.width = state.transit[k] + '%';
+      if (val) val.textContent = state.transit[k] + '%';
+      if (bar) bar.style.background = state.transit[k] > 75 ? 'var(--red)' : state.transit[k] > 55 ? '#d97706' : 'var(--green)';
+    });
+
+    // Update map legend
+    const ml = document.getElementById('map-legend-text');
+    if (ml) {
+      const alarms = state.aqi > 60 ? 2 : 1;
+      ml.textContent = '37 Sensoren aktiv · ' + alarms + (alarms===1?' Alarm':' Alarme');
+    }
+  }
+
+  // Patch metric-value elements with data-live attributes
+  function patchDOM() {
+    // Overview KPIs — target the metric-value divs inside kpi-cards
+    const kpis = document.querySelectorAll('.kpi-card');
+    kpis.forEach(card => {
+      const title = card.querySelector('.card-title');
+      const val = card.querySelector('.metric-value');
+      if (!title || !val) return;
+      const t = title.dataset.i18n || '';
+      if (t === 'kpi_aqi') val.dataset.live = 'aqi';
+      if (t === 'kpi_elbe') val.dataset.live = 'elbe';
+      if (t === 'kpi_traffic') val.dataset.live = 'traffic';
+      if (t === 'kpi_energy') val.dataset.live = 'energy';
+      if (t === 'bikes') val.dataset.live = 'bikes';
+      if (t === 'escooter') val.dataset.live = 'scooters';
+      if (t === 'jams') val.dataset.live = 'jams';
+      if (t === 'temp') val.dataset.live = 'temp';
+      if (t === 'humidity') val.dataset.live = 'humidity';
+      if (t === 'noise') val.dataset.live = 'noise';
+      if (t === 'solar_yield') val.dataset.live = 'solar';
+      if (t === 'wind_power') val.dataset.live = 'wind';
+      if (t === 'co2int') val.dataset.live = 'co2int';
+    });
+
+    // Elbe card value
+    const elbeCardVal = document.querySelector('.river-vis')?.previousElementSibling?.querySelector('.metric-value');
+    if (elbeCardVal) elbeCardVal.dataset.live = 'elbe-card';
+
+    // Parking mini values
+    const parkMinis = document.querySelectorAll('.metric-mini .val');
+    const parkKeys = ['hbf','alter','allee','breiter'];
+    parkMinis.forEach((el, i) => { if (parkKeys[i]) el.dataset.live = 'park-' + parkKeys[i]; });
+
+    // Transit progress bars
+    const progRows = document.querySelectorAll('.progress-row');
+    const transitKeys = ['t1','t2','t3','b51','b60','b62'];
+    let ti = 0;
+    progRows.forEach(row => {
+      const bar = row.querySelector('.progress-fill');
+      const val = row.querySelector('.progress-val');
+      if (bar && val && transitKeys[ti]) {
+        bar.dataset.liveBar = transitKeys[ti];
+        val.dataset.liveVal = transitKeys[ti];
+        ti++;
+      }
+    });
+  }
+
+  // Run after DOM ready
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      patchDOM();
+      updateKPIs();
+      setInterval(updateKPIs, 8000);
+    }, 500);
+  });
+
+  // Also patch on load in case DOMContentLoaded already fired
+  if (document.readyState !== 'loading') {
+    setTimeout(() => {
+      patchDOM();
+      updateKPIs();
+      setInterval(updateKPIs, 8000);
+    }, 600);
+  }
+
+})();
+</script>
+</body>
+</html>
